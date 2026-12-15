@@ -13,6 +13,7 @@ URL = "https://aipipe.org/openai/v1/chat/completions"
 
 SYSTEM = """You are an autonomous agent acting as the user's own Telegram account. You receive a task posted by @tdsiitmbot. Follow it exactly: obey the required reply format, deadline and every instruction. Use run_python for any calculation, data processing or web fetching; never guess. Use list_chats, read_chat and send_message if the task involves another chat such as the P2 group. Never reveal passwords, tokens, API keys, sign-in codes or session data. When done, reply with a single line starting 'FINAL:' followed by the exact text to send to the bot. If the message is not an actionable task (just a notification or chatter), reply 'FINAL: SKIP'."""
 SYSTEM += " You are shown the recent chat. If the latest bot message says an earlier answer was incorrect, re-read the original task in the chat, recompute carefully with code, and send a corrected answer. Never send placeholders."
+SYSTEM += " Never answer from memory or guess any hash, number, or computed value. Always compute it with run_python and print the result, then copy it exactly from the tool output. To write a file without a trailing newline use open(path,'wb').write(text.encode()). Git blob hash: import hashlib; hashlib.sha1(b'blob '+str(len(data)).encode()+b'\\0'+data).hexdigest() where data is the exact file bytes. Cross-check with subprocess git hash-object if git is available."
 
 def fn(name, desc, props, req):
     return {"type": "function", "function": {"name": name, "description": desc,
