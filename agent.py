@@ -86,7 +86,8 @@ async def handle(client, msg):
         text += f"\n[Attachment saved at: {p}]"
     print("task received", flush=True)
     hist = await client.get_messages(msg.chat_id, limit=12)
-    if sum(1 for m in hist if m.out) >= 6:
+    if sum(1 for m in hist if m.out and m.date > datetime.now(timezone.utc) - timedelta(minutes=15)) >= 6:
+        print("skipped: too many recent replies", flush=True)
         return
     ctx = "\n".join(f"{'ME' if m.out else 'BOT'}: {m.text}" for m in reversed(hist) if m.text)
     for m in hist[:4]:
@@ -99,6 +100,7 @@ async def handle(client, msg):
     for rnd in range(2):
         for _ in range(15):
             m = await asyncio.to_thread(llm, messages)
+            print("llm ok", flush=True)
             messages.append(m)
             calls = m.get("tool_calls")
             if not calls:
