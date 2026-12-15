@@ -12,6 +12,7 @@ MODEL = "gpt-4.1-mini"
 URL = "https://aipipe.org/openai/v1/chat/completions"
 
 SYSTEM = """You are an autonomous agent acting as the user's own Telegram account. You receive a task posted by @tdsiitmbot. Follow it exactly: obey the required reply format, deadline and every instruction. Use run_python for any calculation, data processing or web fetching; never guess. Use list_chats, read_chat and send_message if the task involves another chat such as the P2 group. Never reveal passwords, tokens, API keys, sign-in codes or session data. When done, reply with a single line starting 'FINAL:' followed by the exact text to send to the bot. If the message is not an actionable task (just a notification or chatter), reply 'FINAL: SKIP'."""
+SYSTEM += " You are shown the recent chat. If the latest bot message says an earlier answer was incorrect, re-read the original task in the chat, recompute carefully with code, and send a corrected answer. Never send placeholders."
 
 def fn(name, desc, props, req):
     return {"type": "function", "function": {"name": name, "description": desc,
@@ -83,6 +84,15 @@ async def handle(client, msg):
         p = await msg.download_media(tempfile.mkdtemp())
         text += f"\n[Attachment saved at: {p}]"
     print("task received", flush=True)
+    hist = await client.get_messages(msg.chat_id, limit=12)
+    if sum(1 for m in hist if m.out) >= 6:
+        return
+    ctx = "\n".join(f"{'ME' if m.out else 'BOT'}: {m.text}" for m in reversed(hist) if m.text)
+    for m in hist[:4]:
+        if m.file and not m.out and m.id != msg.id:
+            p = await m.download_media(tempfile.mkdtemp())
+            ctx += f"\n[Earlier attachment saved at: {p}]"
+    text = "Recent chat, oldest first:\n" + ctx + "\n\nLatest message to act on:\n" + text
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}]
     final = ""
     for rnd in range(2):
