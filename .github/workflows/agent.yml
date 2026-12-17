@@ -2,12 +2,12 @@ name: p2-agent
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */5 * * *"
+    - cron: "0 */2 * * *"
 permissions:
   contents: read
 concurrency:
   group: p2-agent
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install telethon requests
-      - run: python agent.py
+      - run: python -u agent.py
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
